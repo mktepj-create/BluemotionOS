@@ -10,6 +10,7 @@ const schema = z.object({
   AI_PRIMARY_PROVIDER: z.enum(["anthropic", "openai"]).default("anthropic"),
   AI_FALLBACK_PROVIDER: z.enum(["anthropic", "openai", ""]).optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_BASE_URL: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
   AI_MODEL_ORCHESTRATOR: z.string().default("claude-sonnet-5-5"),
   AI_MODEL_ANALYSIS: z.string().default("claude-opus-5-5"),

@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowUp, ShieldCheck, Sparkles, Wrench } from "lucide-react";
+import { ArrowUp, Mic, ShieldCheck, Sparkles, Square, Volume2, Wrench } from "lucide-react";
 import { RichText } from "@/components/RichText";
 import { cx } from "@/components/ui";
 import { askJarvisAction } from "./actions";
 import { TOOL_LABELS, describeStep } from "./labels";
+import { useVoice } from "./useVoice";
 
 type Step = { agent: string; tool: string; status: string };
 type Msg = { role: "user" | "assistant"; text: string; tools?: string[]; steps?: Step[]; approvals?: string[]; error?: boolean };
@@ -31,6 +32,20 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, pending]);
 
+  // Conversa por voz: ouvir → enviar → responder falando → ouvir de novo, até a pessoa ficar em silêncio ou encerrar.
+  const [voiceMode, setVoiceModeState] = useState(false);
+  const voiceModeRef = useRef(false);
+  const setVoiceMode = (on: boolean) => { voiceModeRef.current = on; setVoiceModeState(on); };
+  const sendRef = useRef<(m: string) => void>(() => {});
+  const voice = useVoice({ onInterim: (t) => setText(t), onFinal: (t) => sendRef.current(t) });
+  const listenAgain = () => voice.listen({ onEmpty: () => setVoiceMode(false) });
+  const exitVoice = () => { setVoiceMode(false); voice.cancelListening(); voice.stopSpeaking(); };
+  const onMic = () => {
+    if (!voiceModeRef.current) { setVoiceMode(true); listenAgain(); return; }
+    if (voice.speaking) { voice.stopSpeaking(); listenAgain(); return; } // interrompe o Jarvis e passa a ouvir
+    exitVoice();
+  };
+
   const send = (message: string) => {
     const m = message.trim();
     if (!m || pending) return;
@@ -38,13 +53,34 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
     setMsgs((x) => [...x, { role: "user", text: m }]);
     start(async () => {
       const r = await askJarvisAction(conv, m);
-      if (!r?.ok) { setMsgs((x) => [...x, { role: "assistant", text: r?.message ?? "Não foi possível responder agora.", error: true }]); return; }
+      if (!r?.ok) {
+        const msg = r?.message ?? "Não foi possível responder agora.";
+        setMsgs((x) => [...x, { role: "assistant", text: msg, error: true }]);
+        if (voiceModeRef.current) voice.speak(msg, () => setVoiceMode(false));
+        return;
+      }
       const d = r.data as { conversationId: string; reply: string; steps: Step[]; approvalIds: string[] };
       setMsgs((x) => [...x, { role: "assistant", text: d.reply, steps: d.steps, approvals: d.approvalIds }]);
+      if (voiceModeRef.current) voice.speak(d.reply, () => { if (voiceModeRef.current) listenAgain(); });
       // Atualiza a URL sem recarregar a tela (mantém o detalhe das etapas desta sessão).
       if (d.conversationId !== conv) { setConv(d.conversationId); window.history.replaceState(null, "", `/jarvis?c=${d.conversationId}`); }
     });
   };
+
+  sendRef.current = send;
+
+  // Troca de conversa (lista ao lado ou "Nova conversa"): recomeça o chat. Não usa `key` no componente:
+  // a atualização da página depois de cada resposta remontaria o chat e cortaria a voz no meio.
+  useEffect(() => {
+    const urlConv = new URLSearchParams(window.location.search).get("c");
+    if ((conversationId ?? null) !== urlConv) return; // atualização atrasada, anterior à troca de endereço: ignora
+    if (conversationId === conv) return; // mesma conversa — inclusive a que acabou de ser criada aqui
+    exitVoice();
+    setConv(conversationId);
+    setMsgs(initial);
+    setText("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId]);
 
   useEffect(() => {
     if (initialQuery && available && !sentInitial.current) { sentInitial.current = true; window.history.replaceState(null, "", conv ? `/jarvis?c=${conv}` : "/jarvis"); send(initialQuery); }
@@ -53,7 +89,7 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
 
   return (
     <div className="flex min-h-[calc(100dvh-10rem)] flex-col">
-      <div className="flex-1 space-y-5 pb-6">
+      <div role="log" aria-label="Mensagens da conversa" className="flex-1 space-y-5 pb-6">
         {msgs.length === 0 && (
           <div className="pt-6">
             <p className="flex items-center gap-2 font-display text-[22px] font-semibold"><Sparkles className="text-motion" size={22} />Olá, {userFirstName}. O que precisa?</p>
@@ -103,13 +139,33 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
             O Jarvis está desativado: <b>{unavailableReason}</b>. As ferramentas, permissões e agentes já estão prontos e testados; falta apenas a chave do provedor de IA no servidor (ver DEPLOYMENT.md).
           </p>
         ) : (
-          <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="relative">
+          <form onSubmit={(e) => { e.preventDefault(); send(text); }}>
+            {(voiceMode || voice.error) && (
+              <div role="status" aria-live="polite" className="mb-2 flex min-h-7 items-center gap-2 text-[13px]">
+                {voice.error ? <span className="text-rec">{voice.error}</span>
+                  : voice.listening ? <span className="flex items-center gap-2 font-semibold text-rec"><span className="size-2 animate-pulse rounded-full bg-rec" />Ouvindo… pode falar</span>
+                  : pending ? <span className="text-ink-2">Jarvis está pensando…</span>
+                  : voice.speaking ? <span className="flex items-center gap-2 font-semibold text-motion"><Volume2 size={14} />Jarvis falando… toque no microfone para interromper</span>
+                  : <span className="text-ink-2">Conversa por voz ativa</span>}
+                {voiceMode && <button type="button" onClick={exitVoice} className="ml-auto rounded-full border border-line-strong px-2.5 py-0.5 text-[12.5px] hover:border-rec hover:text-rec">Encerrar voz</button>}
+              </div>
+            )}
+            <div className="relative">
             <textarea ref={input} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={8000} aria-label="Mensagem para o Jarvis"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
-              placeholder="Pergunte ou peça: “prepare uma proposta para…”, “crie uma tarefa para…”, “quais clientes precisam de atenção?”"
-              className="w-full resize-none rounded-2xl border border-line-strong bg-panel py-3 pl-4 pr-14 text-[14.5px] placeholder:text-ink-3 focus:border-motion focus:outline-none focus:ring-2 focus:ring-motion/20" />
+              placeholder={voice.listening ? "Ouvindo…" : "Pergunte ou peça: “prepare uma proposta para…”, “crie uma tarefa para…”, “quais clientes precisam de atenção?”"}
+              className="w-full resize-none rounded-2xl border border-line-strong bg-panel py-3 pl-4 pr-24 text-[14.5px] placeholder:text-ink-3 focus:border-motion focus:outline-none focus:ring-2 focus:ring-motion/20" />
             <button type="submit" disabled={pending || !text.trim()} aria-label="Enviar" className="absolute bottom-3.5 right-3 rounded-full bg-motion p-2 text-white hover:bg-motion-dark disabled:bg-line-strong"><ArrowUp size={18} /></button>
-            <p className="mt-1.5 text-[12px] text-ink-3">Enter envia · Shift+Enter quebra linha · O Jarvis usa só dados do sistema e indica a origem. Confira números antes de decisões importantes.</p>
+            {voice.supported.listen && (
+              <button type="button" onClick={onMic} aria-pressed={voiceMode}
+                aria-label={!voiceMode ? "Conversar por voz" : voice.speaking ? "Interromper e falar" : "Encerrar conversa por voz"}
+                title={!voiceMode ? "Conversar por voz (a fala é transcrita pelo serviço de voz do navegador)" : voice.speaking ? "Interromper e falar" : "Encerrar conversa por voz"}
+                className={cx("absolute bottom-3.5 right-12 rounded-full p-2", voiceMode && !voice.speaking ? "bg-rec text-white hover:bg-rec/90" : "text-ink-2 hover:bg-canvas hover:text-motion")}>
+                {voiceMode && !voice.speaking ? <Square size={18} /> : <Mic size={18} />}
+              </button>
+            )}
+            </div>
+            <p className="mt-1.5 text-[12px] text-ink-3">Enter envia · Shift+Enter quebra linha · {voice.supported.listen ? "Microfone: conversa por voz" : "Para conversar por voz, use Chrome, Edge ou Safari"} · O Jarvis usa só dados do sistema e indica a origem. Confira números antes de decisões importantes.</p>
           </form>
         )}
       </div>

@@ -37,7 +37,7 @@ export default async function JarvisPage({ searchParams }: { searchParams: Promi
           ))}
         </ul>
       </aside>
-      <JarvisChat key={current?.conversation.id ?? "nova"} conversationId={current?.conversation.id ?? null} available={available} unavailableReason={reason}
+      <JarvisChat conversationId={current?.conversation.id ?? null} available={available} unavailableReason={reason}
         initial={(current?.messages ?? []).map((m) => ({ role: m.role, text: m.text, tools: m.tools }))} initialQuery={sp.q} userFirstName={actor.name.split(" ")[0]} />
     </div>
   );

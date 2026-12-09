@@ -20,7 +20,7 @@ let override: { provider: LLMProvider; model?: string } | null = null;
 export function setProviderOverride(p: { provider: LLMProvider; model?: string } | null) { override = p; }
 
 function providerByName(name: string | undefined): LLMProvider | null {
-  if (name === "anthropic" && process.env.ANTHROPIC_API_KEY) return new AnthropicProvider(process.env.ANTHROPIC_API_KEY);
+  if (name === "anthropic" && process.env.ANTHROPIC_API_KEY) return new AnthropicProvider(process.env.ANTHROPIC_API_KEY, process.env.ANTHROPIC_BASE_URL || undefined);
   if (name === "openai" && process.env.OPENAI_API_KEY) return new OpenAIProvider(process.env.OPENAI_API_KEY);
   return null;
 }
