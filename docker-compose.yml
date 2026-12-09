@@ -1,0 +1,44 @@
+# Ambiente completo (homologação ou servidor próprio): PostgreSQL + migração + web + worker.
+# Uso:  cp .env.example .env  (preencha)  →  docker compose up -d --build
+# Os valores sensíveis vêm do .env; nada de senha neste arquivo.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bluemotion
+      POSTGRES_USER: bluemotion
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bluemotion -d bluemotion"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: { context: ., target: tools }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://bluemotion:${POSTGRES_PASSWORD}@db:5432/bluemotion
+    command: ["npm", "run", "setup"]
+    depends_on: { db: { condition: service_healthy } }
+
+  web:
+    build: { context: ., target: web }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://bluemotion:${POSTGRES_PASSWORD}@db:5432/bluemotion
+    ports: ["3000:3000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  worker:
+    build: { context: ., target: tools }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://bluemotion:${POSTGRES_PASSWORD}@db:5432/bluemotion
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+volumes:
+  pgdata:
