@@ -3,6 +3,10 @@
 #   web   → servidor Next.js "standalone" (somente o necessário para rodar)
 #   tools → dependências completas para migrações, bootstrap e o worker de automações
 # Build:  docker build --target web -t bluemotion-os-web .   |   docker build --target tools -t bluemotion-os-tools .
+# Railway não possui "build target" por serviço; por isso use um Dockerfile por serviço:
+#   Dockerfile.web    → serviço web (stages deps, build, web)
+#   Dockerfile.worker → serviço worker + migrações (stages deps, tools)
+# Mantenha os três arquivos sincronizados ao alterar qualquer stage.
 
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
