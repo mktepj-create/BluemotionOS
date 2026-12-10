@@ -337,6 +337,8 @@ export const projects = pgTable("projects", {
   ownerId: uuid("owner_id").references(() => users.id),
   /** Valor contratado (previsto). Realizado virá do módulo financeiro/integração. */
   contractedValueCents: money("contracted_value_cents"),
+  /** Código do projeto no histórico importado (ex.: BM-001). Só existe em projetos vindos do histórico. */
+  legacyCode: text("legacy_code"),
   createdBy: uuid("created_by").references(() => users.id),
   createdVia: recordSource("created_via").notNull().default("manual"),
   completedAt: timestamp("completed_at", { withTimezone: true }),
@@ -347,6 +349,7 @@ export const projects = pgTable("projects", {
   index("projects_company_idx").on(t.companyId),
   index("projects_status_idx").on(t.status),
   uniqueIndex("projects_proposal_uq").on(t.proposalId).where(sql`${t.proposalId} is not null and ${t.deletedAt} is null`),
+  uniqueIndex("projects_legacy_code_uq").on(t.legacyCode).where(sql`${t.legacyCode} is not null and ${t.deletedAt} is null`),
 ]);
 
 export const projectMembers = pgTable("project_members", {
@@ -630,3 +633,172 @@ export const projectImportRows = pgTable("project_import_rows", {
   original: jsonb("original").notNull(),
   createdAt: createdAt(),
 }, (t) => [index("project_import_rows_import_idx").on(t.importId), index("project_import_rows_project_idx").on(t.projectId)]);
+
+// ---------------------------------------------------------------------------
+// Histórico financeiro (realizado) importado das planilhas da Bluemotion
+// ---------------------------------------------------------------------------
+// Valores realizados ficam nestas tabelas, separados do "valor contratado" (previsto) dos projetos.
+// Cada linha guarda a origem (aba e linha da planilha original) para conferência.
+export const historyImportStatus = pgEnum("history_import_status", ["completed", "undone"]);
+export const historyPartner = pgEnum("history_partner", ["agnaldo", "cristiano", "nao_identificado"]);
+export const historyIssueStatus = pgEnum("history_issue_status", ["pending", "checked", "fixed", "ignored"]);
+
+/** Cada carga do histórico (conjunto de CSVs). Pode ser desfeita. */
+export const historyImports = pgTable("history_imports", {
+  id: id(),
+  label: text("label").notNull(),
+  /** SHA-256 do conjunto de arquivos — impede carregar o mesmo histórico duas vezes. */
+  bundleHash: text("bundle_hash").notNull(),
+  files: jsonb("files").notNull(),
+  status: historyImportStatus("status").notNull().default("completed"),
+  counts: jsonb("counts").notNull(),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  createdAt: createdAt(),
+  undoneAt: timestamp("undone_at", { withTimezone: true }),
+  undoneBy: uuid("undone_by").references(() => users.id),
+}, (t) => [index("history_imports_hash_idx").on(t.bundleHash)]);
+
+/** Dados do projeto que só existem no histórico (categoria, tipo de contrato, NFs, observações, origem). */
+export const projectHistory = pgTable("project_history", {
+  projectId: uuid("project_id").primaryKey().references(() => projects.id, { onDelete: "cascade" }),
+  importId: uuid("import_id").notNull().references(() => historyImports.id, { onDelete: "cascade" }),
+  legacyCode: text("legacy_code").notNull(),
+  category: text("category"),
+  contractType: text("contract_type"),
+  historyStatus: text("history_status"),
+  invoiceNumbers: text("invoice_numbers"),
+  suppliers: text("suppliers"),
+  datesCriterion: text("dates_criterion"),
+  notes: text("notes"),
+  source: text("source"),
+  /** Linha original do CSV de projetos, como veio. */
+  original: jsonb("original").notNull(),
+});
+
+/** Faturamentos (lançamentos mensais) realizados, com recebimento e divisão entre sócios. */
+export const historyBillings = pgTable("history_billings", {
+  id: id(),
+  importId: uuid("import_id").notNull().references(() => historyImports.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  projectId: uuid("project_id").references(() => projects.id),
+  projectCode: text("project_code"),
+  /** Primeiro dia do mês de competência (bloco da planilha). */
+  competence: date("competence").notNull(),
+  /** faturamento | orcamento (orçamento em análise, fora dos totais). */
+  kind: text("kind").notNull(),
+  invoiceNumber: text("invoice_number"),
+  installment: text("installment"),
+  clientOriginal: text("client_original"),
+  dueDate: date("due_date"),
+  dueDateText: text("due_date_text"),
+  paidOn: date("paid_on"),
+  /** recebido | a_receber | nao_recebido | sem_informacao | previsto | orcamento | sem_valor | sem_pagamento */
+  receiptStatus: text("receipt_status").notNull(),
+  receiptStatusOriginal: text("receipt_status_original"),
+  amountCents: money("amount_cents"),
+  deductionsCents: money("deductions_cents"),
+  grossProfitCents: money("gross_profit_cents"),
+  agnaldoCents: money("agnaldo_cents"),
+  cristianoCents: money("cristiano_cents"),
+  /** Coluna H da planilha antes de jul/2026 ("LIQUIDO"), sem atribuição a sócio. */
+  columnHCents: money("column_h_cents"),
+  columnHLabel: text("column_h_label"),
+  formulas: jsonb("formulas"),
+  notes: text("notes"),
+  source: text("source"),
+}, (t) => [
+  uniqueIndex("history_billings_code_uq").on(t.importId, t.code),
+  index("history_billings_project_idx").on(t.projectId),
+  index("history_billings_competence_idx").on(t.competence),
+]);
+
+/** Itens das tabelas de custo operacional de cada projeto/evento. */
+export const historyCostItems = pgTable("history_cost_items", {
+  id: id(),
+  importId: uuid("import_id").notNull().references(() => historyImports.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  tableCode: text("table_code").notNull(),
+  tableTitle: text("table_title").notNull(),
+  projectId: uuid("project_id").references(() => projects.id),
+  projectCodes: text("project_codes"),
+  billingCodes: text("billing_codes"),
+  competence: date("competence").notNull(),
+  itemType: text("item_type").notNull(),
+  item: text("item"),
+  costCategory: text("cost_category"),
+  amountCents: money("amount_cents"),
+  valueText: text("value_text"),
+  supplier: text("supplier"),
+  paidByPartner: boolean("paid_by_partner").notNull().default(false),
+  originalNote: text("original_note"),
+  countedInBilling: boolean("counted_in_billing").notNull().default(false),
+  formula: text("formula"),
+  source: text("source"),
+}, (t) => [
+  uniqueIndex("history_cost_items_code_uq").on(t.importId, t.code),
+  index("history_cost_items_project_idx").on(t.projectId),
+]);
+
+/** Despesas gerais e ajustes mensais (folha, fixos, KM, estornos, multas…). */
+export const historyAdjustments = pgTable("history_adjustments", {
+  id: id(),
+  importId: uuid("import_id").notNull().references(() => historyImports.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  competence: date("competence").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(),
+  projectId: uuid("project_id").references(() => projects.id),
+  totalCents: money("total_cents"),
+  expenseCents: money("expense_cents").notNull().default(0),
+  fixedPaymentAgnaldoCents: money("fixed_payment_agnaldo_cents"),
+  agnaldoCents: money("agnaldo_cents"),
+  deductionsCents: money("deductions_cents"),
+  columnHCents: money("column_h_cents"),
+  columnHLabel: text("column_h_label"),
+  withoutValue: boolean("without_value").notNull().default(false),
+  formulas: jsonb("formulas"),
+  notes: text("notes"),
+  source: text("source"),
+}, (t) => [
+  uniqueIndex("history_adjustments_code_uq").on(t.importId, t.code),
+  index("history_adjustments_competence_idx").on(t.competence),
+]);
+
+/** Registros mensais dos sócios (participação, fixo, ajustes e os resumos de pagamento da planilha). */
+export const historyPartnerEntries = pgTable("history_partner_entries", {
+  id: id(),
+  importId: uuid("import_id").notNull().references(() => historyImports.id, { onDelete: "cascade" }),
+  competence: date("competence").notNull(),
+  partner: historyPartner("partner").notNull(),
+  entryType: text("entry_type").notNull(),
+  description: text("description"),
+  amountCents: money("amount_cents"),
+  note: text("note"),
+  source: text("source"),
+}, (t) => [index("history_partner_entries_idx").on(t.partner, t.competence)]);
+
+/** Inconsistências e pontos de conferência encontrados na planilha original. */
+export const historyIssues = pgTable("history_issues", {
+  id: id(),
+  importId: uuid("import_id").notNull().references(() => historyImports.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  severity: text("severity").notNull(),
+  category: text("category").notNull(),
+  description: text("description").notNull(),
+  projectCodes: text("project_codes"),
+  amountCents: money("amount_cents"),
+  source: text("source"),
+  status: historyIssueStatus("status").notNull().default("pending"),
+  resolutionNote: text("resolution_note"),
+  resolvedBy: uuid("resolved_by").references(() => users.id),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("history_issues_code_uq").on(t.importId, t.code)]);
+
+/** Demais arquivos da carga (tabelas de custo, conferência de totais, abas auxiliares), linha a linha, como vieram. */
+export const historyReferenceRows = pgTable("history_reference_rows", {
+  id: id(),
+  importId: uuid("import_id").notNull().references(() => historyImports.id, { onDelete: "cascade" }),
+  dataset: text("dataset").notNull(),
+  rowNumber: integer("row_number").notNull(),
+  data: jsonb("data").notNull(),
+}, (t) => [index("history_reference_rows_idx").on(t.importId, t.dataset)]);

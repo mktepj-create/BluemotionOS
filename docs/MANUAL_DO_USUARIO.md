@@ -60,3 +60,11 @@ Use para trazer para o sistema os trabalhos que hoje estão em Excel ou CSV.
 5. O **resultado** mostra, linha a linha, o que foi importado, pulado ou teve problema. Os projetos já aparecem em Projetos, na visão geral e para o Jarvis. Na ficha de cada projeto, **Origem: planilha importada** mostra os dados originais.
 6. O **histórico** fica na própria tela de importação, com arquivo, data, quem importou e os números.
 
+
+## Histórico financeiro
+Em **Histórico financeiro** fica o desempenho realizado da Bluemotion importado da planilha de vendas (set/2025 em diante).
+- **Panorama**: escolha 2025, 2026 ou o período todo. "Faturamento" só conta lançamentos com NF; "Recebido" só o que a planilha confirma como pago; o que está sem status aparece como "sem confirmação". Lucro bruto = faturamento − descontos/custos; não é saldo de caixa.
+- **Projetos**: cada projeto histórico tem código BM-… e abre a ficha com lançamentos, custos e pontos de conferência.
+- **Sócios** (só quem tem a permissão "Ver valores e distribuições dos sócios"): valores do Agnaldo e do Cristiano mês a mês.
+- **Conferência**: para cada ponto, escolha "Conferido", "Corrigido" ou "Desconsiderado" e escreva o que verificou. Fica registrado quem conferiu e quando.
+- **Arquivos e importação**: selecione todos os CSVs de uma vez e clique em **Importar histórico**. Se algum arquivo tiver problema, nada é gravado. Para recarregar, use **Desfazer** na carga atual e envie de novo.

@@ -25,6 +25,7 @@ PostgreSQL 16 · Drizzle ORM · esquema em `src/server/db/schema.ts` · migraç�
 | Automações | `automations`, `automation_runs`, `notifications` | Notificação com chave de deduplicação |
 | Integrações | `integration_connections`, `oauth_states` | Tokens **criptografados** (AES-256-GCM) |
 | Configuração | `settings` | Interruptores gerais |
+| Histórico financeiro (realizado) | `history_imports`, `project_history`, `history_billings`, `history_cost_items`, `history_adjustments`, `history_partner_entries`, `history_issues`, `history_reference_rows`; coluna `projects.legacy_code` | Carga dos CSVs da planilha de vendas. Lançamentos com status de recebimento (recebido, a receber, sem confirmação, previsto, orçamento), custos, despesas gerais, registros dos sócios e inconsistências, cada valor com a origem (aba e linha). Separado do valor contratado (previsto). Uma carga pode ser desfeita (`status = undone`) |
 | Importação de projetos | `project_imports`, `project_import_rows` | Rascunho em conferência (planilha lida, colunas, correções) e histórico; resultado e **dados originais** de cada linha. A planilha inteira é apagada ao concluir ou descartar |
 
 Relacionamentos principais: `company 1—N contacts / opportunities / proposals / projects / activities`; `opportunity 1—N proposals`; `proposal 1—1 project`; `project 1—N tasks / members`; `approval → entidade (tipo + id)`.

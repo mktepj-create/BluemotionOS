@@ -75,3 +75,9 @@ Testes: **38/38** automatizados + **2/2** E2E no navegador; build de produção 
 - **Atenção**: `npm audit` aponta 1 alerta alto na biblioteca de Excel (SheetJS 0.18.5, sem correção no npm). Mitigado com leitura numa thread isolada, limites de tamanho/tempo e permissão própria; a correção definitiva é usar a versão 0.20.3 do site do SheetJS (ver `docs/SECURITY.md`).
 - **Próximo passo natural**: reaproveitar o mesmo motor para importar leads (prospecção B2B) e clientes.
 
+
+## Histórico financeiro realizado (0.5.0 — 10/12/2026)
+- **Funcionando e testado**: importação dos CSVs do histórico (66 projetos, 171 lançamentos, 367 itens de custo, 42 despesas/ajustes, 146 registros de sócios e 62 pontos de conferência da planilha de vendas set/2025–dez/2026), panorama anual, projetos, sócios, despesas, conferência, desfazer carga. 72 testes unitários/integração passando; telas conferidas no navegador com os dados reais.
+- **Para carregar em produção**: depois do deploy, entrar como administrador em **Histórico financeiro › Arquivos e importação** e enviar os 15 CSVs de uma vez. Os arquivos **não** vão para o GitHub (o repositório está público).
+- **Pendências de negócio**: confirmar o significado da coluna "LIQUIDO" (set/2025–mai/2026) e conferir os 10 pontos de gravidade alta na aba Conferência.
+- **Atenção**: o repositório do GitHub continua **público**; recomendo torná-lo privado.

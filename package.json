@@ -1,6 +1,6 @@
 {
   "name": "bluemotion-os",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "BLUEMOTION OS — sistema operacional empresarial da Bluemotion com a IA central Jarvis",
   "type": "module",
