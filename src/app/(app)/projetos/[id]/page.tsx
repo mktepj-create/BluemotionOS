@@ -4,6 +4,8 @@ import { requirePage } from "@/server/web/session";
 import { getDb } from "@/server/db/client";
 import { getProject } from "@/server/modules/projects";
 import { getProjectImportOrigin } from "@/server/modules/project-import";
+import { getProjectHistory } from "@/server/modules/history";
+import { ProjectHistory } from "../../historico/ProjectHistory";
 import { listActiveUsersLite } from "@/server/modules/users";
 import { can } from "@/server/auth/rbac";
 import { Badge, ButtonLink, KeyValues, Panel, Stat } from "@/components/ui";
@@ -24,6 +26,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const canAssign = can(actor, "tasks.view_all") || canEdit;
   const users = canAssign ? await listActiveUsersLite(db) : [];
   const origin = d.project.createdVia === "import" ? await getProjectImportOrigin(db, actor, id) : null;
+  const history = d.project.legacyCode ? await getProjectHistory(db, actor, id) : null;
   const open = d.tasks.filter((t) => ["todo", "doing", "review"].includes(t.status));
   const done = d.tasks.filter((t) => t.status === "done");
   const overdue = open.filter((t) => t.isOverdue).length;
@@ -51,9 +54,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <Stat label="Atrasadas" value={overdue} tone={overdue ? "rec" : undefined} />
           <Stat label="Concluídas" value={done.length} tone={done.length ? "done" : undefined} />
           <Stat label="Entrega" value={formatDate(p.dueDate)} tone={late ? "rec" : undefined} note={p.startDate ? `início ${formatDate(p.startDate)}` : undefined} />
-          {p.contractedValueCents !== null && <Stat label="Valor contratado" value={formatBRL(p.contractedValueCents)} note="previsto (proposta aceita)" />}
+          {p.contractedValueCents !== null && <Stat label="Valor contratado" value={formatBRL(p.contractedValueCents)} note={history ? "fechado (histórico)" : "previsto (proposta aceita)"} />}
         </div>
       </Panel>
+
+      {history && <ProjectHistory data={history} />}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-6">
@@ -94,7 +99,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               </details>
             </Panel>
           )}
-          <p className="text-xs text-ink-3">Custos realizados, margem efetiva e reserva de equipamentos entram com os módulos Financeiro e Equipamentos (próximas fases).</p>
+          {!history && <p className="text-xs text-ink-3">Custos realizados, margem efetiva e reserva de equipamentos entram com os módulos Financeiro e Equipamentos (próximas fases).</p>}
         </div>
       </div>
     </div>

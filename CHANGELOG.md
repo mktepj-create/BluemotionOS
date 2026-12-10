@@ -2,6 +2,21 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.5.0] — 2026-12-10 — histórico financeiro realizado
+### Adicionado
+- **Histórico financeiro** (menu próprio, permissão `finance.view`): importa os CSVs gerados a partir da planilha de vendas da Bluemotion (set/2025 a dez/2026) e mostra o desempenho realizado.
+  - **Panorama** por ano ou período todo: faturamento com NF, recebido, a receber, sem confirmação de recebimento, previsto sem NF, custos, lucro bruto e margem, despesas gerais, ticket médio, evolução mês a mês, clientes com maior volume, despesas por categoria e projetos de maior e menor valor.
+  - **Projetos**: cada projeto histórico vira um projeto do sistema (código BM-…), com cliente reaproveitado quando já existe; a ficha do projeto ganha o bloco "Histórico financeiro realizado" com os lançamentos (NF, vencimento, pagamento, status), tabelas de custo operacional, fornecedores e pontos de conferência.
+  - **Sócios** (nova permissão `finance.view_partners`): Agnaldo e Cristiano mês a mês — participação, fixo, ajustes, total da planilha e registros de pagamento/saldo. A coluna "LIQUIDO" (set/2025–mai/2026) fica separada até confirmação.
+  - **Despesas e ajustes**: folha, gasto fixo, deslocamento, estornos, multas e demais deduções, com o efeito em cada sócio.
+  - **Conferência**: as inconsistências encontradas na planilha (duplicidades, fórmulas, estornos, informações ausentes), com gravidade e registro de quem conferiu, quando e o quê.
+  - **Arquivos e importação**: envio de vários CSVs de uma vez, conferência completa antes de gravar (tudo ou nada), recusa de carga repetida, **desfazer carga** e consulta das abas auxiliares preservadas (folha, fluxo de caixa, aba "teste", equipamentos, pautas, conferência dos totais).
+- Migração `0003_historico_financeiro` (tabelas `history_*`, `project_history` e coluna `projects.legacy_code`).
+- Testes: `tests/unit/historico.test.ts` e `tests/integration/historico-financeiro.test.ts` (importação, separação faturado × recebido × previsto, permissões dos sócios, conferência, carga repetida, desfazer e reimportar).
+### Segurança
+- Os dados financeiros não ficam no repositório (`.gitignore` bloqueia `*.csv`); entram só pela tela, com permissão financeira e auditoria (`history.import`, `history.undo`, `history.issue_update`).
+- Adicionado `.gitignore` (dependências, build e variáveis de ambiente).
+
 ## [0.4.0] — 2026-12-10 — importação inteligente de projetos
 ### Adicionado
 - **Importar projetos** (menu próprio e atalho em Projetos): envio de CSV, Excel (.xlsx) e Excel antigo (.xls), por arrastar e soltar ou seleção no computador; planilha-modelo opcional.

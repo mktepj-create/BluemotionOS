@@ -34,6 +34,7 @@ export const PERMISSIONS = {
   "approvals.decide": "Aprovar ou rejeitar ações",
   "finance.view": "Ver informações financeiras",
   "finance.edit": "Alterar informações financeiras",
+  "finance.view_partners": "Ver valores e distribuições dos sócios (Agnaldo e Cristiano)",
   "jarvis.use": "Usar o Jarvis",
   "jarvis.authorize_agents": "Autorizar ações preparadas por agentes de IA",
   "jarvis.view_costs": "Ver custos de IA",

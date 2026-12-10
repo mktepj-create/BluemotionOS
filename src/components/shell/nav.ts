@@ -10,6 +10,7 @@ export const NAV: NavItem[] = [
   { href: "/propostas", label: "Propostas", icon: "file", perm: "proposals.view" },
   { href: "/projetos", label: "Projetos", icon: "folder", perm: "projects.view" },
   { href: "/projetos/importar", label: "Importar projetos", icon: "upload", perm: "projects.import" },
+  { href: "/historico", label: "Histórico financeiro", icon: "history", perm: "finance.view" },
   { href: "/tarefas", label: "Tarefas", icon: "check", perm: "tasks.view" },
   { href: "/aprovacoes", label: "Aprovações", icon: "shield", perm: "approvals.view" },
   { href: "/automacoes", label: "Automações", icon: "zap", perm: "automations.view" },

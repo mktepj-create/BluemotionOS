@@ -1,0 +1,12 @@
+node_modules/
+.next/
+next-env.d.ts
+tsconfig.tsbuildinfo
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+# Dados de negócio (CSVs do histórico) não entram no repositório: são enviados pela tela Histórico financeiro.
+*.csv
+!tests/**/*.csv
