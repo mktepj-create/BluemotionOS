@@ -40,6 +40,15 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
   const voice = useVoice({ onInterim: (t) => setText(t), onFinal: (t) => sendRef.current(t) });
   const listenAgain = () => voice.listen({ onEmpty: () => setVoiceMode(false) });
   const exitVoice = () => { setVoiceMode(false); voice.cancelListening(); voice.stopSpeaking(); };
+  /** Para a fala do Jarvis na hora e passa a ouvir (se ninguém falar, a voz se encerra sozinha). */
+  const interrupt = () => { voice.stopSpeaking(); if (voiceModeRef.current) listenAgain(); };
+  useEffect(() => {
+    if (!voice.speaking) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") interrupt(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voice.speaking]);
   const onMic = () => {
     if (!voiceModeRef.current) { setVoiceMode(true); listenAgain(); return; }
     if (voice.speaking) { voice.stopSpeaking(); listenAgain(); return; } // interrompe o Jarvis e passa a ouvir
@@ -145,9 +154,15 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
                 {voice.error ? <span className="text-rec">{voice.error}</span>
                   : voice.listening ? <span className="flex items-center gap-2 font-semibold text-rec"><span className="size-2 animate-pulse rounded-full bg-rec" />Ouvindo… pode falar</span>
                   : pending ? <span className="text-ink-2">Jarvis está pensando…</span>
-                  : voice.speaking ? <span className="flex items-center gap-2 font-semibold text-motion"><Volume2 size={14} />Jarvis falando… toque no microfone para interromper</span>
+                  : voice.speaking ? <span className="flex items-center gap-2 font-semibold text-motion"><Volume2 size={14} />Jarvis falando…</span>
                   : <span className="text-ink-2">Conversa por voz ativa</span>}
-                {voiceMode && <button type="button" onClick={exitVoice} className="ml-auto rounded-full border border-line-strong px-2.5 py-0.5 text-[12.5px] hover:border-rec hover:text-rec">Encerrar voz</button>}
+                {voice.speaking && (
+                  <button type="button" onClick={interrupt} title="Para a fala na hora e volta a ouvir (atalho: Esc)"
+                    className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-motion px-3 py-1 text-[13px] font-semibold text-white hover:bg-motion-dark">
+                    <Square size={12} fill="currentColor" />Interromper
+                  </button>
+                )}
+                {voiceMode && <button type="button" onClick={exitVoice} className={cx("rounded-full border border-line-strong px-2.5 py-0.5 text-[12.5px] hover:border-rec hover:text-rec", !voice.speaking && "ml-auto")}>Encerrar voz</button>}
               </div>
             )}
             <div className="relative">
@@ -165,7 +180,17 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
               </button>
             )}
             </div>
-            <p className="mt-1.5 text-[12px] text-ink-3">Enter envia · Shift+Enter quebra linha · {voice.supported.listen ? "Microfone: conversa por voz" : "Para conversar por voz, use Chrome, Edge ou Safari"} · O Jarvis usa só dados do sistema e indica a origem. Confira números antes de decisões importantes.</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-3">
+              <p>Enter envia · Shift+Enter quebra linha · {voice.supported.listen ? "Microfone: conversa por voz" : "Para conversar por voz, use Chrome, Edge ou Safari"} · O Jarvis usa só dados do sistema e indica a origem. Confira números antes de decisões importantes.</p>
+              {voice.supported.listen && voice.voices.length > 0 && (
+                <label className="flex items-center gap-1.5">Voz do Jarvis:
+                  <select value={voice.currentVoice ?? ""} onChange={(e) => voice.chooseVoice(e.target.value)}
+                    className="max-w-[16rem] rounded-[var(--radius-control)] border border-line bg-panel px-1.5 py-0.5 text-[12px] text-ink-2 focus:border-motion focus:outline-none">
+                    {voice.voices.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
           </form>
         )}
       </div>

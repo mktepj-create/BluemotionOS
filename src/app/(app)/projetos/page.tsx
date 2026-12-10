@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { FileUp, Plus, Search } from "lucide-react";
 import { requirePage } from "@/server/web/session";
 import { getDb } from "@/server/db/client";
 import { listProjects } from "@/server/modules/projects";
@@ -19,7 +19,10 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Projetos" subtitle="Cada projeto nasce de um cliente (e, quando houver, da proposta aceita) e concentra equipe, tarefas e prazos."
-        actions={can(actor, "projects.edit") && <ButtonLink href="/projetos/novo"><Plus size={16} />Novo projeto</ButtonLink>} />
+        actions={<>
+          {can(actor, "projects.import") && <ButtonLink variant="secondary" href="/projetos/importar"><FileUp size={16} />Importar planilha</ButtonLink>}
+          {can(actor, "projects.edit") && <ButtonLink href="/projetos/novo"><Plus size={16} />Novo projeto</ButtonLink>}
+        </>} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <Tabs current={tab} items={Object.entries(TABS).map(([k, label]) => ({ key: k, label, href: `/projetos?aba=${k}` }))} />
         <form className="mb-5 flex gap-2" role="search">

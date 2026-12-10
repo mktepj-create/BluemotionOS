@@ -26,6 +26,7 @@ export const PERMISSIONS = {
   "projects.edit": "Criar e editar projetos",
   "projects.delete": "Excluir projetos",
   "projects.view_financial": "Ver valores contratados dos projetos",
+  "projects.import": "Importar projetos de planilhas (CSV/Excel)",
   "tasks.view": "Ver tarefas (próprias e dos projetos que participa)",
   "tasks.view_all": "Ver tarefas de toda a equipe",
   "tasks.edit": "Criar e editar tarefas",
@@ -85,7 +86,7 @@ export const DEFAULT_ROLES: Record<string, { name: string; description: string; 
   },
   operacoes: {
     name: "Operações", description: "Projetos, tarefas e distribuição de demandas",
-    permissions: [...base, "clients.view", "projects.view", "projects.edit", "tasks.view_all", "automations.view"],
+    permissions: [...base, "clients.view", "projects.view", "projects.edit", "projects.import", "tasks.view_all", "automations.view"],
   },
   colaborador: {
     name: "Colaborador", description: "Tarefas próprias e projetos em que participa",

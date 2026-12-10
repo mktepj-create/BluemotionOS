@@ -26,7 +26,7 @@ export const projectInput = z.object({
   memberIds: z.array(z.string().uuid()).default([]),
 });
 
-export async function createProject(tx: Tx, actor: Actor, raw: z.input<typeof projectInput>, via: "manual" | "jarvis" = "manual") {
+export async function createProject(tx: Tx, actor: Actor, raw: z.input<typeof projectInput>, via: "manual" | "jarvis" | "import" = "manual") {
   assertCan(actor, "projects.edit");
   const input = projectInput.parse(raw);
   const [company] = await tx.select().from(companies).where(and(eq(companies.id, input.companyId), isNull(companies.deletedAt)));
@@ -135,7 +135,7 @@ async function assertTaskAccess(tx: Tx, actor: Actor, t: typeof tasks.$inferSele
   throw new ForbiddenError("Você não participa desta tarefa");
 }
 
-export async function createTask(tx: Tx, actor: Actor, raw: z.input<typeof taskInput>, via: "manual" | "jarvis" | "automation" = "manual") {
+export async function createTask(tx: Tx, actor: Actor, raw: z.input<typeof taskInput>, via: "manual" | "jarvis" | "automation" | "import" = "manual") {
   assertCan(actor, "tasks.edit");
   const input = taskInput.parse(raw);
   let companyId = input.companyId ?? null;

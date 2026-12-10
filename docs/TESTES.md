@@ -33,3 +33,14 @@ Capturas de tela de cada etapa (01 a 10), o PDF da proposta gerado no teste e o 
 
 ## Próximos testes
 Testes de carga (painel e funil com milhares de registros), avaliação automática do Jarvis com modelo real (precisão, custo, latência) e testes dos processos 2, 3 e 4 junto com a Fase 4.
+
+## Conversa por voz (0.3.0)
+`npm run test:e2e:voz` — navegador real com microfone e alto-falante simulados e um servidor local no lugar da API da IA (sem custo, sem chave). Cobre: fala → mensagem → resposta → leitura em voz sem marcação → volta a ouvir → encerra no silêncio; a fala não é cortada pela atualização da página; troca de conversa; navegador sem reconhecimento de voz; microfone bloqueado. Executado 5 vezes seguidas sem falha (15/15). Na 0.3.1: botão Interromper e tecla Esc (fala cancelada antes do fim e volta a ouvir) e seletor de voz (mais natural por padrão, só pt-BR, amostra e escolha lembrada) — 5 cenários × 3 execuções, 15/15. Pendente: teste com microfone real e chave real em produção.
+
+## Importação de projetos (0.4.0)
+- `tests/unit/importacao.test.ts` — datas, valores, status e áreas no padrão brasileiro; listas de etapas; cabeçalho abaixo de título; reconhecimento das colunas pelo nome e pelo conteúdo; escolha da aba; pré-visualização (cliente existente/novo/parecido, responsável, duplicados no sistema e na própria planilha, erros, correções, permissões).
+- `tests/unit/importacao-arquivos.test.ts` — leitura real de .xlsx e .xls (na thread isolada), CSV com `;`, Windows-1252, UTF-8 com BOM, tab e aspas; recusa de formatos errados, arquivo vazio, corrompido e grande demais.
+- `tests/integration/importacao-projetos.test.ts` — no banco real: planilha → rascunho (nada gravado) → conferência → correção → importação; cliente novo criado uma vez; tarefas (feitas já concluídas); projeto existente intacto; resultado por linha; dados originais; histórico; auditoria; painel geral (+3 projetos ativos); não importa duas vezes; mesma planilha sinalizada; descarte; troca de aba e de coluna; permissões (sem permissão, sem acesso financeiro, sem cadastrar clientes, rascunho de outra pessoa); sugestão do Jarvis (e falha dele sem atrapalhar).
+- `tests/e2e/importacao-projetos.spec.ts` — no navegador: menu, envio de Excel real, colunas reconhecidas, correções na tela, confirmação, resultado, ficha do projeto com dados originais, lista de projetos, histórico; arrastar e soltar CSV e descartar; conferência no celular (sem rolagem lateral da página). Roda depois do Processo 1 (que confere a visão geral vazia).
+- Verificado também o servidor *standalone* (o mesmo da imagem Docker): o arquivo da thread e a biblioteca são copiados no build e a leitura funciona a partir de uma cópia isolada.
+

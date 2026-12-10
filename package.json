@@ -1,6 +1,6 @@
 {
   "name": "bluemotion-os",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "private": true,
   "description": "BLUEMOTION OS — sistema operacional empresarial da Bluemotion com a IA central Jarvis",
   "type": "module",
@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "tsx scripts/e2e-db.ts && playwright test",
+    "test:e2e:voz": "tsx scripts/e2e-db.ts && playwright test -c playwright.voz.config.ts",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.89.0",
     "next": "^16.5.1",
+    "papaparse": "^5.5.3",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "pg-boss": "^12.41.0",
@@ -38,12 +40,14 @@
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
     "tsx": "^4.23.15",
+    "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",
+    "@types/papaparse": "^5.5.2",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",

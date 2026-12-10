@@ -36,3 +36,27 @@ Avisos automáticos chegam no sino do topo. Quem tem permissão liga e desliga c
 - **Integrações:** conecte sua conta Microsoft 365.
 - **Memória do Jarvis:** registre fatos importantes com a origem (ex.: "cliente X prefere reuniões às segundas — informado pelo cliente em 10/12").
 - **Administração** (quem tem permissão): usuários, perfis e permissões, interruptores, custos de IA e auditoria.
+
+## Conversar com o Jarvis por voz
+1. Abra **Jarvis** e toque no **microfone**, ao lado do botão de enviar. Na primeira vez, o navegador pede permissão para usar o microfone: escolha **Permitir**.
+2. Fale a pergunta. O texto aparece na caixa enquanto você fala e é enviado quando você para.
+3. O Jarvis responde por escrito e em voz alta, e volta a ouvir. Para continuar, é só falar de novo. Se você ficar em silêncio, a conversa por voz se encerra sozinha.
+4. Para interromper o Jarvis enquanto ele fala, toque em **Interromper** (ou aperte **Esc**): ele para na hora e volta a ouvir. Para encerrar, toque em **Encerrar voz**.
+5. Para trocar a voz, use **Voz do Jarvis**, embaixo da caixa de texto. As vozes mais naturais e gratuitas estão no **Microsoft Edge** (Antonio, Francisca e Thalita, marcadas como "Natural"); no Chrome, a melhor é "Google português do Brasil".
+
+Funciona no Chrome, no Edge e no Safari (computador e celular). A transcrição da fala é feita pelo serviço de voz do próprio navegador (no Chrome, pelo Google). O Jarvis só escuta depois do toque no microfone.
+
+## Importar projetos de planilhas
+Use para trazer para o sistema os trabalhos que hoje estão em Excel ou CSV.
+1. Abra **Importar projetos** no menu (ou **Projetos** → **Importar planilha**).
+2. Arraste a planilha para a área indicada ou clique para escolher no computador. Pode ser a planilha que vocês já usam: o sistema encontra o cabeçalho (mesmo abaixo de um título), a aba certa e reconhece as colunas pelo nome e pelo conteúdo. Se preferir, baixe a **planilha-modelo**.
+3. Na **conferência**, confira:
+   - **Correspondência das colunas**: escolha o campo certo para cada coluna ou "Ignorar". Colunas ignoradas continuam guardadas nos dados originais.
+   - **Projetos encontrados**: corrija nome, cliente, responsável, datas, status, área e valor direto na tabela; desmarque o que não deve entrar. Use os filtros "Com problemas" e "Duplicados".
+   - Clientes: "Já cadastrado" usa o cadastro existente; "Cliente novo" cria um; se houver um parecido, escolha "Usar …" ou "É outro cliente".
+   - Duplicados: por padrão são pulados (nada é alterado); dá para escolher "Criar outro projeto mesmo assim".
+   - Etapas e pendências viram tarefas do projeto (itens marcados com ✓ ou "(ok)" entram como concluídos). Fornecedores e observações vão para a descrição.
+4. Clique em **Importar** e confirme. Nada é gravado antes disso; **Descartar** apaga a planilha sem importar.
+5. O **resultado** mostra, linha a linha, o que foi importado, pulado ou teve problema. Os projetos já aparecem em Projetos, na visão geral e para o Jarvis. Na ficha de cada projeto, **Origem: planilha importada** mostra os dados originais.
+6. O **histórico** fica na própria tela de importação, com arquivo, data, quem importou e os números.
+

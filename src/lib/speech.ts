@@ -47,3 +47,20 @@ export function chunkForSpeech(text: string, max = 180): string[] {
   push();
   return out;
 }
+
+export type VoiceInfo = { name: string; lang: string };
+
+const NATURAL = /natural|online|neural/i;
+const MALE = /antonio|daniel|fabio|donato|julio|nicolau|valerio|humberto|macerio|ricardo/i;
+
+/**
+ * Vozes em português do Brasil, da mais natural para a mais robótica:
+ * vozes neurais ("Natural"/"Online", ex.: Edge) → voz do Google (Chrome) → vozes locais do sistema.
+ * Em empate, a voz masculina vem primeiro (o Jarvis tem voz masculina por padrão).
+ */
+export function rankVoices<T extends VoiceInfo>(voices: T[]): T[] {
+  const score = (v: VoiceInfo) => (NATURAL.test(v.name) ? 3 : /google/i.test(v.name) ? 2 : 1) + (MALE.test(v.name) ? 0.5 : 0);
+  return voices
+    .filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("pt-br"))
+    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+}

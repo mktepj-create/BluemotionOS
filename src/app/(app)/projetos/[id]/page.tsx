@@ -3,6 +3,7 @@ import { Pencil, Sparkles } from "lucide-react";
 import { requirePage } from "@/server/web/session";
 import { getDb } from "@/server/db/client";
 import { getProject } from "@/server/modules/projects";
+import { getProjectImportOrigin } from "@/server/modules/project-import";
 import { listActiveUsersLite } from "@/server/modules/users";
 import { can } from "@/server/auth/rbac";
 import { Badge, ButtonLink, KeyValues, Panel, Stat } from "@/components/ui";
@@ -22,6 +23,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const canEdit = can(actor, "projects.edit");
   const canAssign = can(actor, "tasks.view_all") || canEdit;
   const users = canAssign ? await listActiveUsersLite(db) : [];
+  const origin = d.project.createdVia === "import" ? await getProjectImportOrigin(db, actor, id) : null;
   const open = d.tasks.filter((t) => ["todo", "doing", "review"].includes(t.status));
   const done = d.tasks.filter((t) => t.status === "done");
   const overdue = open.filter((t) => t.isOverdue).length;
@@ -75,6 +77,23 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             ]} />
             {p.description && <p className="mt-4 whitespace-pre-line border-t border-line pt-4 text-sm text-ink-2">{p.description}</p>}
           </Panel>
+          {origin && (
+            <Panel title="Origem: planilha importada">
+              <KeyValues items={[
+                { label: "Arquivo", value: can(actor, "projects.import") ? <Link className="font-semibold text-motion" href={`/projetos/importar/${origin.importId}`}>{origin.fileName}</Link> : origin.fileName },
+                { label: "Linha", value: origin.rowNumber },
+                { label: "Importado em", value: origin.at ? formatDate(origin.at) : null },
+              ]} />
+              <details className="mt-4 border-t border-line pt-3 text-sm">
+                <summary className="cursor-pointer font-semibold text-ink-2">Dados originais da planilha</summary>
+                <dl className="mt-2 space-y-1.5">
+                  {Object.entries(origin.original).map(([k, v]) => (
+                    <div key={k} className="grid grid-cols-[minmax(0,40%)_1fr] gap-2"><dt className="text-ink-3">{k}</dt><dd className="whitespace-pre-line break-words text-ink-2">{v}</dd></div>
+                  ))}
+                </dl>
+              </details>
+            </Panel>
+          )}
           <p className="text-xs text-ink-3">Custos realizados, margem efetiva e reserva de equipamentos entram com os módulos Financeiro e Equipamentos (próximas fases).</p>
         </div>
       </div>

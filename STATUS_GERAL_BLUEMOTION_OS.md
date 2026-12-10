@@ -34,7 +34,8 @@ Testes: **38/38** automatizados + **2/2** E2E no navegador; build de produção 
 
 ## O que está pendente
 - **Fase 2.1 (restante):** opções lado a lado na mesma proposta; importação de dados com prévia e aprovação.
-- **Fases 3 a 7:** demais integrações, módulos de audiovisual, eventos, equipamentos, mídia, marketing, compras e financeiro, voz, automações de níveis 2 a 4, homologação e produção (`docs/ROADMAP.md`).
+- **Voz:** conversa por voz no navegador entregue na 0.3.0 (Chrome, Edge e Safari). Aparelho dedicado (Alexa ou caixa "Hey Jarvis") ainda não iniciado.
+- **Fases 3 a 7:** demais integrações, módulos de audiovisual, eventos, equipamentos, mídia, marketing, compras e financeiro, automações de níveis 2 a 4, homologação e produção (`docs/ROADMAP.md`).
 - Testes dos processos 2 (evento), 3 (audiovisual) e 4 (financeiro), que dependem da Fase 4.
 
 ## O que depende da sua autorização
@@ -62,3 +63,15 @@ Testes: **38/38** automatizados + **2/2** E2E no navegador; build de produção 
 3. Registro do app Microsoft → teste real de Outlook, agenda e SharePoint.
 4. Fase 2.1 restante: importação aprovada dos dados atuais (prospecção, clientes, entregas pendentes) e opções na proposta.
 5. Fase 4, começando por **Audiovisual** e **Eventos** (os dois processos com mais planilhas hoje), depois Equipamentos e Financeiro.
+
+## Produção na Railway (09/12/2026)
+- Site no ar em `bluemotionos-production.up.railway.app` (serviço web + PostgreSQL), com pré-deploy `npm run setup` e verificação em `/api/health`.
+- Pendente: serviço **worker** (automações), repositório do GitHub como **privado**, troca da chave da Anthropic exposta em print, troca da senha inicial do administrador.
+- Conversa por voz (0.3.0): testada no navegador com microfone e voz simulados e IA substituída por um servidor local; falta o teste com microfone real e a chave real em produção.
+
+## Importação inteligente de projetos (0.4.0 — 10/12/2026)
+- **Funcionando e testado**: envio de CSV/XLSX/XLS (arrastar e soltar ou seletor), reconhecimento de cabeçalho, aba e colunas (nome e conteúdo), conferência editável, duplicados, clientes novos/existentes, importação com tarefas, resultado por linha, dados originais na ficha do projeto, histórico, permissões e auditoria. 66 testes unitários/integração e 5 de navegador passando; leitura do Excel conferida também no servidor standalone.
+- **Sugestão do Jarvis para colunas não reconhecidas**: testada com IA simulada; em produção depende da chave da Anthropic (já configurada).
+- **Atenção**: `npm audit` aponta 1 alerta alto na biblioteca de Excel (SheetJS 0.18.5, sem correção no npm). Mitigado com leitura numa thread isolada, limites de tamanho/tempo e permissão própria; a correção definitiva é usar a versão 0.20.3 do site do SheetJS (ver `docs/SECURITY.md`).
+- **Próximo passo natural**: reaproveitar o mesmo motor para importar leads (prospecção B2B) e clientes.
+

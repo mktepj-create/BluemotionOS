@@ -50,3 +50,19 @@ A memória do Jarvis já guarda a classificação de cada registro, e a leitura 
 4. **Backups e restauração** dependem do provedor escolhido (ver `DEPLOYMENT.md`).
 5. **Arquivos da empresa em contas Gmail pessoais** (achado da auditoria): migrar para o armazenamento corporativo.
 6. **Uploads:** ainda não há envio de arquivos ao sistema. Quando houver: limite de tamanho, tipos permitidos, armazenamento fora do servidor web e URLs assinadas.
+
+## Voz (0.3.0)
+- O microfone só é ativado por um toque da pessoa e se desliga sozinho após silêncio; não há escuta permanente nem palavra de ativação.
+- A transcrição usa o serviço de voz do navegador: o áudio vai para o fornecedor do navegador (Google no Chrome, Microsoft no Edge, Apple no Safari), sob a política de privacidade dele. O BLUEMOTION OS recebe apenas o texto transcrito, tratado como uma mensagem digitada (mesmas permissões e registros). Informar isso aos colaboradores (LGPD — transparência).
+- A resposta é lida pela voz do próprio aparelho (sem envio a terceiros). Evitar usar a voz com informações sensíveis em ambientes abertos.
+- Cabeçalho `Permissions-Policy: microphone=(self)` — só o próprio sistema pode pedir o microfone.
+
+## Importação de planilhas (0.4.0)
+- **Permissão própria** `projects.import` (além de `projects.edit`). Cadastrar cliente novo exige `clients.create`; importar valores exige `projects.view_financial` (sem ela, a coluna de valor é ignorada); criar as etapas como tarefas exige `tasks.edit`.
+- **Nada é gravado sem conferência**: o envio só cria um rascunho. Só quem enviou (ou um administrador) confere e importa. Não sobrescreve nada: projetos duplicados são pulados por padrão e clientes existentes nunca são alterados.
+- **Arquivo**: até 10 MB e 2.000 linhas; formato conferido pela assinatura do arquivo (não só pela extensão); CSV com detecção de codificação.
+- **Leitura do Excel isolada**: a biblioteca SheetJS roda numa *worker thread* (ambiente JavaScript separado do servidor), com limite de 20 s e de memória; se travar, a thread é encerrada. Isso contém os dois alertas conhecidos da versão 0.18.5 publicada no npm (poluição de protótipo — GHSA-4r6h-8v6p-xvw6 — e ReDoS — GHSA-5pgg-2g8v-p4x9), que aparecem no `npm audit`. **Recomendação**: trocar pela versão 0.20.3+ distribuída pelo próprio SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`), que corrige ambos — exige gerar o `package-lock.json` num ambiente com acesso a `cdn.sheetjs.com` (bloqueado no ambiente de desenvolvimento usado).
+- **Jarvis**: recebe só o nome da coluna e até 4 exemplos por coluna não reconhecida, marcados como dados (não instruções); as sugestões passam pela conferência.
+- **Minimização (LGPD)**: a planilha inteira fica no banco só enquanto está em conferência; ao concluir ou descartar, é apagada. Permanecem o histórico (arquivo, data, usuário, números) e os dados originais de cada linha processada, ligados ao projeto criado.
+- **Auditoria**: `project_import.upload`, `project_import.execute`, `project_import.discard`, além dos registros normais de cada cliente, projeto e tarefa criados.
+

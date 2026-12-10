@@ -2,6 +2,43 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.0] — 2026-12-10 — importação inteligente de projetos
+### Adicionado
+- **Importar projetos** (menu próprio e atalho em Projetos): envio de CSV, Excel (.xlsx) e Excel antigo (.xls), por arrastar e soltar ou seleção no computador; planilha-modelo opcional.
+- Leitura inteligente: encontra a aba e a linha do cabeçalho; reconhece as colunas pelo nome (dezenas de variações) e pelo conteúdo (datas, valores em R$, palavras de status, clientes e pessoas já cadastrados); datas, valores e status no padrão brasileiro; área do projeto pelo texto; etapas e pendências viram tarefas; o Jarvis sugere as colunas que sobrarem (se a IA estiver ativa).
+- Conferência antes de importar: correspondência editável das colunas, campos obrigatórios faltando, colunas não reconhecidas, problemas por linha, duplicados (no sistema e na planilha), clientes existentes/novos/parecidos, correção manual de cada campo e exclusão de linhas.
+- Importação usando as regras do cadastro (clientes, projetos, tarefas, permissões, auditoria), linha a linha, sem sobrescrever nada; resultado por linha; dados originais guardados e exibidos na ficha do projeto.
+- Histórico de importações (arquivo, data e hora, usuário, projetos identificados, importados, pulados e com problemas) e aviso quando a mesma planilha já foi importada.
+- Permissão `projects.import` (administrador automaticamente; Direção e Operações por padrão em instalações novas).
+- Banco: `project_imports` e `project_import_rows` (migração `0002`, só adiciona tabelas).
+### Alterado
+- Menu: o item mais específico fica destacado (em "Importar projetos", não acende também "Projetos"). "Voz" saiu de "Próximos módulos".
+- Testes de navegador em ordem explícita (Processo 1 primeiro, com o banco limpo).
+
+## [0.3.1] — 2026-12-09
+### Adicionado
+- Botão **Interromper** (e tecla Esc) enquanto o Jarvis fala: para a fala na hora e volta a ouvir.
+- Seletor **Voz do Jarvis** com as vozes em português do Brasil do navegador; a escolha fica salva no navegador e toca uma amostra.
+### Corrigido
+- Escolha automática da voz: vozes neurais ("Natural"/"Online", como no Edge) e a do Google vêm antes das vozes locais do Windows, que são as mais robóticas.
+
+## [0.3.0] — 2026-12-09 — conversa por voz com o Jarvis
+### Adicionado
+- Botão de microfone no Jarvis: ouve em português do Brasil, envia a pergunta, responde falando e volta a ouvir; encerra sozinho quando a pessoa fica em silêncio. Tocar no microfone enquanto o Jarvis fala interrompe a fala. Sem escuta permanente.
+- Leitura em voz sem a marcação do texto (negrito, listas, links, código) e em trechos curtos (evita o corte de falas longas no Chrome).
+- Mensagens claras para microfone bloqueado, sem microfone ou sem internet; aviso para navegadores sem reconhecimento de voz.
+- `ANTHROPIC_BASE_URL` opcional (testes locais ou proxy corporativo).
+- Testes: `tests/unit/speech.test.ts` e `npm run test:e2e:voz` (navegador real, microfone/voz simulados, IA substituída por servidor local).
+### Corrigido
+- O chat do Jarvis não é mais remontado após cada resposta (a remontagem cortava a voz e as etapas detalhadas); só recomeça ao trocar de conversa.
+
+## [0.2.1] — 2026-12-09
+### Implantação
+- Dockerfile reorganizado para a Railway (que não escolhe alvo): o estágio padrão `app` roda web, worker (`npm run worker`) e migrações (`npm run setup` como pré-deploy), só com dependências de produção.
+- `tsx` e `dotenv` passaram a dependências de produção (worker e migrações em TypeScript).
+- Arquivos estáticos copiados para dentro do servidor standalone no build.
+- Passo a passo da Railway atualizado em `docs/DEPLOYMENT.md`.
+
 ## [0.2.0] — 2026-12-09 — propostas no formato da Bluemotion (Fase 2.1)
 
 ### Adicionado

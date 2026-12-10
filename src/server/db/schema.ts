@@ -581,3 +581,52 @@ export const settings = pgTable("settings", {
   updatedBy: uuid("updated_by").references(() => users.id),
   updatedAt: updatedAt(),
 });
+
+// ---------------------------------------------------------------------------
+// Importação de projetos (planilhas CSV/Excel)
+// ---------------------------------------------------------------------------
+export const importStatus = pgEnum("import_status", ["draft", "completed", "completed_with_errors", "discarded"]);
+export const importRowResult = pgEnum("import_row_result", ["imported", "skipped", "failed"]);
+
+/** Cada planilha enviada: rascunho em conferência e, depois, o histórico da importação. */
+export const projectImports = pgTable("project_imports", {
+  id: id(),
+  fileName: text("file_name").notNull(),
+  fileSize: integer("file_size").notNull(),
+  /** SHA-256 do arquivo — avisa quando a mesma planilha já foi importada. */
+  fileHash: text("file_hash").notNull(),
+  format: text("format", { enum: ["csv", "xlsx", "xls"] }).notNull(),
+  status: importStatus("status").notNull().default("draft"),
+  /** Abas lidas (só enquanto é rascunho; apagadas ao concluir ou descartar — minimização de dados). */
+  sheets: jsonb("sheets").notNull(),
+  sheetIndex: integer("sheet_index").notNull().default(0),
+  headerRow: integer("header_row").notNull().default(0),
+  mapping: jsonb("mapping").notNull(),
+  edits: jsonb("edits").notNull().default({}),
+  /** Observação sobre a ajuda do Jarvis no reconhecimento das colunas. */
+  aiNote: text("ai_note"),
+  rowsFound: integer("rows_found").notNull().default(0),
+  rowsImported: integer("rows_imported").notNull().default(0),
+  rowsSkipped: integer("rows_skipped").notNull().default(0),
+  rowsFailed: integer("rows_failed").notNull().default(0),
+  clientsCreated: integer("clients_created").notNull().default(0),
+  tasksCreated: integer("tasks_created").notNull().default(0),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+}, (t) => [index("project_imports_created_idx").on(t.createdAt), index("project_imports_hash_idx").on(t.fileHash)]);
+
+/** Resultado de cada linha da planilha, com os dados originais (como estavam no arquivo). */
+export const projectImportRows = pgTable("project_import_rows", {
+  id: id(),
+  importId: uuid("import_id").notNull().references(() => projectImports.id, { onDelete: "cascade" }),
+  rowNumber: integer("row_number").notNull(),
+  result: importRowResult("result").notNull(),
+  message: text("message"),
+  projectId: uuid("project_id").references(() => projects.id),
+  companyId: uuid("company_id").references(() => companies.id),
+  tasksCreated: integer("tasks_created").notNull().default(0),
+  original: jsonb("original").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("project_import_rows_import_idx").on(t.importId), index("project_import_rows_project_idx").on(t.projectId)]);

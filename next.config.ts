@@ -29,6 +29,9 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   serverExternalPackages: ["pdfkit", "pg", "pg-boss", "@node-rs/argon2", "pino"],
+  // O leitor de Excel roda numa thread isolada a partir deste arquivo; o build precisa copiá-lo (e a biblioteca).
+  outputFileTracingIncludes: { "/**/*": ["./src/server/imports/xlsx-worker.cjs", "./node_modules/xlsx/**/*"] },
+  experimental: { serverActions: { bodySizeLimit: "11mb" } }, // planilhas de até 10 MB
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -9,6 +9,7 @@ const DB = process.env.E2E_DATABASE_URL ?? "postgres://postgres:devpass@localhos
 
 export default defineConfig({
   testDir: "tests/e2e",
+  testIgnore: ["voz/**"], // a conversa por voz roda em config própria (playwright.voz.config.ts)
   timeout: 120_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
@@ -24,7 +25,11 @@ export default defineConfig({
     screenshot: "only-on-failure",
     ...(process.env.PW_CHROME_PATH ? { launchOptions: { executablePath: process.env.PW_CHROME_PATH } } : {}),
   },
-  projects: [{ name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
+  projects: [
+    // O Processo 1 começa conferindo a visão geral vazia (sem números inventados): roda primeiro, com o banco limpo.
+    { name: "desktop", testIgnore: ["voz/**", "importacao-*.spec.ts"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "importacao", testMatch: ["importacao-*.spec.ts"], dependencies: ["desktop"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+  ],
   webServer: {
     command: `npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,

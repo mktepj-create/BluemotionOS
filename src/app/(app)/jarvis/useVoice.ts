@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chunkForSpeech, toSpeechText } from "@/lib/speech";
+import { chunkForSpeech, rankVoices, toSpeechText, type VoiceInfo } from "@/lib/speech";
 
 /**
  * Voz do Jarvis no navegador, sem custo extra:
@@ -25,17 +25,12 @@ function recognitionCtor(): (new () => RecognitionLike) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-/** Vozes masculinas pt-BR primeiro (Edge/Windows), depois as mais naturais de cada navegador. */
-const PREFERRED_VOICES = ["Antonio", "Daniel", "Google português do Brasil", "Francisca", "Luciana"];
+const VOICE_KEY = "bm.jarvis.voz";
 
-function pickVoice(): SpeechSynthesisVoice | null {
+/** A voz escolhida pela pessoa (se ainda existir neste navegador) ou a mais natural disponível. */
+function pickVoice(preferred: string | null): SpeechSynthesisVoice | null {
   const all = window.speechSynthesis?.getVoices?.() ?? [];
-  const br = all.filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("pt-br"));
-  for (const name of PREFERRED_VOICES) {
-    const v = br.find((x) => x.name.includes(name));
-    if (v) return v;
-  }
-  return br[0] ?? all.find((v) => v.lang?.toLowerCase().startsWith("pt")) ?? null;
+  return (preferred && all.find((v) => v.name === preferred)) || rankVoices(all)[0] || all.find((v) => v.lang?.toLowerCase().startsWith("pt")) || null;
 }
 
 const ERRORS: Record<string, string> = {
@@ -50,6 +45,9 @@ export function useVoice({ onInterim, onFinal }: { onInterim: (text: string) => 
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [voices, setVoices] = useState<VoiceInfo[]>([]);
+  const [voiceName, setVoiceName] = useState<string | null>(null);
+  const voiceNameRef = useRef<string | null>(null);
   const rec = useRef<RecognitionLike | null>(null);
   const heard = useRef("");
   const speechRun = useRef(0);
@@ -58,8 +56,13 @@ export function useVoice({ onInterim, onFinal }: { onInterim: (text: string) => 
 
   useEffect(() => {
     setSupported({ listen: !!recognitionCtor(), speak: typeof window !== "undefined" && "speechSynthesis" in window });
-    window.speechSynthesis?.getVoices?.(); // alguns navegadores só carregam as vozes depois da 1ª chamada
-    return () => { rec.current?.abort(); window.speechSynthesis?.cancel(); };
+    const synth = window.speechSynthesis;
+    // As vozes carregam de forma assíncrona em alguns navegadores (evento voiceschanged).
+    const load = () => setVoices(rankVoices(synth?.getVoices?.() ?? []).map((v) => ({ name: v.name, lang: v.lang })));
+    load();
+    synth?.addEventListener?.("voiceschanged", load);
+    try { const saved = localStorage.getItem(VOICE_KEY); voiceNameRef.current = saved; setVoiceName(saved); } catch { /* armazenamento indisponível */ }
+    return () => { synth?.removeEventListener?.("voiceschanged", load); rec.current?.abort(); synth?.cancel(); };
   }, []);
 
   const stopSpeaking = useCallback(() => {
@@ -123,12 +126,12 @@ export function useVoice({ onInterim, onFinal }: { onInterim: (text: string) => 
     if (!synth || parts.length === 0) { onDone?.(); return; }
     synth.cancel();
     const run = ++speechRun.current;
-    const voice = pickVoice();
+    const voice = pickVoice(voiceNameRef.current);
     setSpeaking(true);
     parts.forEach((part, i) => {
       const u = new SpeechSynthesisUtterance(part);
       u.lang = "pt-BR";
-      if (voice) u.voice = voice;
+      if (voice) { try { u.voice = voice; } catch { /* voz indisponível: usa a padrão do idioma */ } }
       u.rate = 1.05;
       u.onerror = () => { if (run === speechRun.current) setSpeaking(false); };
       if (i === parts.length - 1) u.onend = () => { if (run !== speechRun.current) return; setSpeaking(false); onDone?.(); };
@@ -136,5 +139,15 @@ export function useVoice({ onInterim, onFinal }: { onInterim: (text: string) => 
     });
   }, []);
 
-  return { supported, listening, speaking, error, setError, listen, cancelListening, speak, stopSpeaking };
+  /** Troca a voz do Jarvis (fica salva neste navegador) e toca uma amostra. */
+  const chooseVoice = useCallback((name: string) => {
+    voiceNameRef.current = name;
+    setVoiceName(name);
+    try { localStorage.setItem(VOICE_KEY, name); } catch { /* armazenamento indisponível */ }
+    speak("Olá, eu sou o Jarvis.");
+  }, [speak]);
+
+  const currentVoice = voiceName && voices.some((v) => v.name === voiceName) ? voiceName : voices[0]?.name ?? null;
+
+  return { supported, listening, speaking, error, setError, listen, cancelListening, speak, stopSpeaking, voices, currentVoice, chooseVoice };
 }

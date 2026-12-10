@@ -25,6 +25,7 @@ PostgreSQL 16 · Drizzle ORM · esquema em `src/server/db/schema.ts` · migraç�
 | Automações | `automations`, `automation_runs`, `notifications` | Notificação com chave de deduplicação |
 | Integrações | `integration_connections`, `oauth_states` | Tokens **criptografados** (AES-256-GCM) |
 | Configuração | `settings` | Interruptores gerais |
+| Importação de projetos | `project_imports`, `project_import_rows` | Rascunho em conferência (planilha lida, colunas, correções) e histórico; resultado e **dados originais** de cada linha. A planilha inteira é apagada ao concluir ou descartar |
 
 Relacionamentos principais: `company 1—N contacts / opportunities / proposals / projects / activities`; `opportunity 1—N proposals`; `proposal 1—1 project`; `project 1—N tasks / members`; `approval → entidade (tipo + id)`.
 

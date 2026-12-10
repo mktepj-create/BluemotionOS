@@ -11,7 +11,8 @@ Legenda: ✅ concluído e testado · 🟡 parcial / aguardando dependência exte
 **Fase 2.1 — ajustes pela auditoria** 🟡
 - ✅ Propostas com **seções** (ambientes/categorias), **unidade por item** e subtotais na tela e no PDF.
 - ⬜ **Opções** lado a lado (Opção 01/02) — hoje resolvido com "Nova versão".
-- ⬜ Importação com prévia e aprovação: prospecção B2B, clientes ativos, entregas pendentes.
+- ✅ **Importação inteligente de projetos** (0.4.0): CSV/Excel com estrutura própria → conferência → projetos, clientes e tarefas.
+- ⬜ Importação com prévia e aprovação para os demais cadastros: prospecção B2B (leads), clientes ativos, entregas pendentes — reaproveitando o mesmo motor.
 
 ## Fase 3 — Integrações
 🟡 Microsoft 365 (Entra ID, Outlook, Calendário, OneDrive/SharePoint): código pronto, aguardando credenciais · ⬜ Teams (notificações) · ⬜ Google Drive (migração) · ⬜ Canva · ⬜ Adobe (ponte local) · ⬜ Google Ads/Analytics/Perfil da Empresa · ⬜ Meta · ⬜ WhatsApp Business Platform · ⬜ Sistema financeiro atual · ⬜ Assinatura digital
@@ -29,7 +30,7 @@ Legenda: ✅ concluído e testado · 🟡 parcial / aguardando dependência exte
 ✅ Jarvis (orquestrador, conversas, ferramentas, aprovação de ações sensíveis) · ✅ 10 agentes definidos · ✅ Memória em 8 níveis · ✅ Registro de execuções · 🟡 Ativação real (chave de API) · ⬜ Adaptador **MCP** expondo as ferramentas a clientes externos · ⬜ Relatórios inteligentes semanais e mensais com o Jarvis
 
 ## Fase 6 — Automação e voz
-✅ Motor de automações (nível 1) + 6 automações + histórico + interruptor · ⬜ Níveis 2–4 (preparatório, execução autorizada, autonomia supervisionada) com limites por tipo de ação · ⬜ Resumo semanal e análise mensal · ⬜ Voz no navegador (push-to-talk, transcrição, resposta falada, interrupção; sem escuta permanente) · ⬜ Avaliações automáticas do Jarvis (conjunto de casos reais, precisão, custo, latência)
+✅ Motor de automações (nível 1) + 6 automações + histórico + interruptor · ⬜ Níveis 2–4 (preparatório, execução autorizada, autonomia supervisionada) com limites por tipo de ação · ⬜ Resumo semanal e análise mensal · ✅ Voz no navegador (0.3.0: botão de microfone, transcrição pt-BR, resposta falada, interrupção, conversa contínua até o silêncio; sem escuta permanente) · ⬜ Voz em aparelho dedicado (skill da Alexa ou caixa "Hey Jarvis" — ver avaliação no histórico do projeto) · ⬜ Avaliações automáticas do Jarvis (conjunto de casos reais, precisão, custo, latência)
 
 ## Fase 7 — Segurança e homologação
 🟡 Testes automatizados (unitários, integração com banco real, E2E no navegador) · ⬜ Homologação no provedor escolhido · ⬜ Migração de dados com reconciliação · ⬜ Produção · ⬜ CSP com nonce · ⬜ Política de retenção (LGPD)

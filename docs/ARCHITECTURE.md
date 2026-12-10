@@ -45,7 +45,7 @@
 | Ferramentas do Jarvis | **Registro interno de ferramentas** (Zod → JSON Schema) | Servidor MCP desde já | As ferramentas rodam no mesmo processo, com a transação e as permissões do usuário. O MCP agrega valor para **clientes externos** (Claude Desktop, outros agentes); um adaptador MCP que exponha o mesmo registro está previsto no roadmap |
 | PDF | **pdfkit** no servidor | Navegador headless | Leve, sem Chrome no servidor |
 | Logs | **pino** (JSON) | — | Pronto para qualquer coletor de logs |
-| Implantação | **Docker** (alvos `web` e `tools`) + `output: standalone` | Plataforma específica | Roda em qualquer provedor (Railway, VPS, Azure) |
+| Implantação | **Docker** (alvo padrão `app` — web, worker e migrações — e alvo enxuto `web`) + `output: standalone` | Plataforma específica | Roda em qualquer provedor (Railway, VPS, Azure) |
 
 ## 3. Estrutura de pastas
 
@@ -90,6 +90,9 @@ docs/                  documentação
 
 ## 6. Automações
 Catálogo em `server/automations/definitions.ts`; executor em `runner.ts`; agendamento pelo worker (pg-boss, fuso America/Sao_Paulo). Cada execução gera um registro com status, resultado e erro. Existem um interruptor geral (configuração ou variável de ambiente) e a desativação individual. Nesta versão todas as automações são de **nível 1 (consultivo)**: identificam e notificam, sem alterar dados de negócio.
+
+## 6.1 Importação de projetos
+Fluxo: **envio** (CSV/XLSX/XLS) → **leitura** (`server/imports/read-file.ts`: CSV com papaparse; Excel numa *worker thread* isolada, `xlsx-worker.cjs`, com limite de tempo e memória) → **interpretação** (`lib/project-import/`: cabeçalho e aba, colunas por nome e por conteúdo, datas/valores/status brasileiros, área do projeto; o Jarvis sugere só as colunas que as regras não reconhecem) → **rascunho** (`project_imports`) → **conferência** na tela (correções salvas no rascunho, pré-visualização recalculada no servidor) → **execução** (`modules/project-import.ts`), linha a linha em pontos de salvamento, usando `createCompany`, `createProject` e `createTask` — as mesmas regras, permissões e auditoria do cadastro manual. Origem `import` em projetos, clientes e tarefas.
 
 ## 7. Evolução sem reconstrução
 - **Novo módulo:** tabelas em `schema.ts` + migração, funções em `modules/`, telas em `app/(app)/<modulo>`, permissões em `permissions.ts`, ferramentas para o Jarvis e item de menu.

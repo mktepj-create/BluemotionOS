@@ -2,19 +2,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Gauge, Sparkles, KanbanSquare, Building2, FileText, FolderKanban, CheckSquare, ShieldCheck, Zap, Settings, Menu, X } from "lucide-react";
+import { Gauge, Sparkles, KanbanSquare, Building2, FileText, FolderKanban, CheckSquare, ShieldCheck, Zap, Settings, Menu, X, FileUp } from "lucide-react";
 import { cx } from "@/components/ui";
 import type { NavItem } from "./nav";
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
-  gauge: Gauge, sparkles: Sparkles, kanban: KanbanSquare, building: Building2, file: FileText, folder: FolderKanban, check: CheckSquare, shield: ShieldCheck, zap: Zap, settings: Settings,
+  gauge: Gauge, sparkles: Sparkles, kanban: KanbanSquare, building: Building2, file: FileText, folder: FolderKanban, check: CheckSquare, shield: ShieldCheck, zap: Zap, settings: Settings, upload: FileUp,
 };
 
 export function Sidebar({ items, upcoming, pendingApprovals }: { items: NavItem[]; upcoming: string[]; pendingApprovals: number }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
-  const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
+  const matches = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
+  // Só o item mais específico fica ativo (ex.: em /projetos/importar, "Importar projetos" e não "Projetos").
+  const activeHref = items.filter((i) => matches(i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const active = (href: string) => href === activeHref;
 
   const nav = (
     <nav aria-label="Navegação principal" className="flex h-full flex-col">

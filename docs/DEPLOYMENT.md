@@ -15,8 +15,8 @@
 
 | Serviço | Comando | Observação |
 |---|---|---|
-| **web** | Docker alvo `web` (`node server.js`) **ou** `npm run build` + `npm start` | Porta 3000; saúde em `/api/health` |
-| **worker** | Docker alvo `tools` (padrão) **ou** `npm run worker` | Uma única instância (agendamentos) |
+| **web** | Imagem padrão (alvo `app`, `node .next/standalone/server.js`) ou alvo `web` enxuto | Porta `PORT` (3000); saúde em `/api/health` |
+| **worker** | Mesma imagem padrão com o comando `npm run worker` | Uma única instância (agendamentos) |
 | **migração** | `npm run setup` (antes de cada versão) | Idempotente; faça backup antes |
 | **PostgreSQL 16** | gerenciado pelo provedor | Backup diário |
 
@@ -28,16 +28,21 @@ Partir do `.env.example`. Obrigatórias: `APP_ENV=production`, `APP_URL=https://
 > Trocar a `ENCRYPTION_KEY` invalida os tokens Microsoft guardados: cada pessoa precisaria conectar a conta de novo.
 
 ## 4. Passo a passo — Railway (opção recomendada para começar)
-1. Crie o projeto e adicione um **PostgreSQL**.
-2. Crie o serviço **web** a partir do repositório (Dockerfile, alvo `web`), com as variáveis da seção 3 e `DATABASE_URL` apontando para o banco do projeto.
-3. Defina `npm run setup` como comando de pré-deploy (ou rode-o uma vez no serviço `tools`).
-4. Crie o serviço **worker** a partir do mesmo repositório (alvo `tools`), com as mesmas variáveis.
-5. Configure o **domínio** e confirme o HTTPS. Atualize `APP_URL` e `MS_REDIRECT_URI`.
-6. No primeiro deploy, o bootstrap cria o administrador e mostra a senha inicial **uma única vez** no log (ou use `BOOTSTRAP_ADMIN_PASSWORD`). Troque a senha no primeiro acesso.
-7. Repita para **homologação** (outro ambiente do projeto, com outro banco).
+A Railway não deixa escolher o alvo de um Dockerfile; por isso o **último estágio (`app`) é o padrão** e serve para web, worker e migrações. Configuração pelo painel (o Config as Code da Railway foi descontinuado para serviços novos).
+1. **Código:** repositório **privado** no GitHub com este projeto.
+2. **Projeto:** New Project → *Deploy from GitHub repo* → escolha o repositório. O serviço criado será o **web** (a Railway detecta o `Dockerfile`).
+3. **Banco:** *+ Create* → *Database* → **PostgreSQL**.
+4. **Variáveis do web** (*Variables* → *Raw Editor*): `APP_ENV=production`, `APP_URL=https://<domínio>`, `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `ENCRYPTION_KEY=<32 bytes em base64, gerada para produção>`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`, `AI_MONTHLY_BUDGET_USD`. Depois: `ANTHROPIC_API_KEY` e as do Microsoft 365.
+5. **Configurações do web** (*Settings* → *Deploy*): *Pre-deploy Command* = `npm run setup`; *Healthcheck Path* = `/api/health`.
+6. **Domínio:** *Settings* → *Networking* → *Generate Domain* (ou domínio próprio). Copie o endereço para `APP_URL` (e `MS_REDIRECT_URI`, quando houver Microsoft).
+7. **Worker:** *+ Create* → *GitHub Repo* → o mesmo repositório; renomeie para **worker**; *Custom Start Command* = `npm run worker`; mesmas variáveis do web; sem domínio.
+8. **1º acesso:** a senha inicial do administrador aparece **uma vez** no log do pré-deploy do web. Entre e troque a senha imediatamente.
+9. **Homologação:** outro ambiente do projeto (*Environments*), com outro banco, antes de usar com dados reais.
+
+Validado fora da Railway em 09/12/2026, com a mesma montagem da imagem `app`, como usuário sem privilégios e sem arquivo `.env`: pré-deploy em banco vazio e repetido (idempotente), `/api/health` = ok, página de login, CSS/JS/fontes e cabeçalhos de segurança servidos, worker registrando as 6 automações. O build Docker em si roda na própria Railway.
 
 ## 5. Checklist de homologação (itens não validáveis no ambiente de desenvolvimento)
-- [ ] `docker build --target web` e `--target tools` concluem (o Docker Hub estava bloqueado no ambiente de desenvolvimento).
+- [ ] Build da imagem na Railway (alvo padrão `app`) e `docker build --target web` concluem (o Docker Hub estava bloqueado no ambiente de desenvolvimento).
 - [ ] `/api/health` responde `{"status":"ok","db":"ok"}`.
 - [ ] Login, criação de usuário com link de senha e bloqueio após 5 tentativas.
 - [ ] `npm run test:e2e` contra a homologação (ou rodar a suíte em CI).
